@@ -1,0 +1,69 @@
+name: Build MIXARAGE Android APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      server_url:
+        description: "URL сервера Amvera (например https://mixarage.amvera.io)"
+        required: false
+        default: ""
+      version_code:
+        description: "Номер сборки (целое число, например 63, 64...)"
+        required: false
+        default: ""
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Inject server_url and version_code if provided
+        env:
+          INPUT_URL: ${{ github.event.inputs.server_url }}
+          INPUT_VER: ${{ github.event.inputs.version_code }}
+        run: |
+          python3 - <<'PY'
+          import os, re
+          url = (os.environ.get("INPUT_URL") or "").strip().rstrip("/")
+          if url:
+              p = "app/src/main/res/values/strings.xml"
+              txt = open(p, encoding="utf-8").read()
+              txt = re.sub(r'(<string name="server_url">).*?(</string>)', r'\1' + url + r'\2', txt)
+              open(p, "w", encoding="utf-8").write(txt)
+              print("Set server_url =", url)
+          ver = (os.environ.get("INPUT_VER") or "").strip()
+          if ver.isdigit() and int(ver) > 0:
+              p2 = "app/build.gradle.kts"
+              g = open(p2, encoding="utf-8").read()
+              g = re.sub(r'versionCode\s*=\s*\d+', f'versionCode = {ver}', g)
+              g = re.sub(r'versionName\s*=\s*"[^"]*"', f'versionName = "{ver}.0"', g)
+              open(p2, "w", encoding="utf-8").write(g)
+              print("Set versionCode =", ver)
+          PY
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.7
+
+      - name: Build MIXARAGE.apk
+        run: gradle assembleDebug --no-daemon
+
+      - name: Rename APK
+        run: cp app/build/outputs/apk/debug/app-debug.apk MIXARAGE.apk
+
+      - name: Upload MIXARAGE.apk Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MIXARAGE-Android-APK
+          path: MIXARAGE.apk

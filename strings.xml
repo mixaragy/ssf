@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">MIXARAGE</string>
+    <!-- ВСТАВЬ СЮДА СВОЙ HTTPS АДРЕС СЕРВЕРА НА AMVERA (без слэша на конце) -->
+    <string name="server_url">https://YOUR-APP.amvera.io</string>
+</resources>
